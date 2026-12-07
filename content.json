@@ -25,7 +25,7 @@
   "lede": "Not your generic baby gear. Fifteen pockets, three of them insulated, a USB pass-through and stroller straps — wrapped in a graffiti canvas that runs off the edge of every panel, so <em>no two bags are cut the same.</em>",
   "buyButton": {
    "label": "Buy now",
-   "price": "$55",
+   "price": "$50",
    "priceWas": "$65"
   },
   "buyNote": "Ships from Los Angeles / 4.8★ · 51 ratings",
@@ -156,7 +156,7 @@
  "drop": {
   "eyebrow": "Incoming drop / now",
   "title": "HipHop Diaper Bag shares the spirit of the culture. ",
-  "body": "Fifteen pockets of pure function with streetwear DNA. Now $55, was $65.",
+  "body": "Fifteen pockets of pure function with streetwear DNA. Now $50, was $65.",
   "passButtonLabel": "Pass",
   "buyButtonLabel": "Cop now",
   "passedMessage": "Respect. It'll be here when that wack bag stops fitting your fit.",
@@ -177,7 +177,7 @@
   },
   "button": {
    "label": "Cop it",
-   "price": "$55",
+   "price": "$50",
    "priceWas": "was $65"
   },
   "note": "4.8★ across 51 ratings / includes changing pad, insulated bottle sleeve, two stroller straps and a USB cable",
