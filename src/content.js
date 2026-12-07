@@ -25,6 +25,45 @@
 
 export const PREVIEW_KEY = 'vitrine:preview';
 
+/* ------------------------------------------------------------- the buy route
+   Every call to action points at one place, and that place is written down
+   once.
+
+   It used to be written down twelve times: six hard-coded hrefs in index.html
+   and six more copies scattered through content.json under three different key
+   names. That is not a tidiness complaint — it is the reason the buy links had
+   to be corrected twice, and the reason one of them was still pointing at a
+   dead listing after the first correction. The checkout URL is the single most
+   consequential string on a shop and it was the least governed thing in the
+   repository.
+
+   Now the markup marks which links are buy links (`data-buy`) and the data
+   names the destination once (`commerce.buyUrl`). Changing payment provider is
+   one field, editable from /admin, and it cannot half-apply.
+
+   The legacy paths are still read, in their old order of precedence, so a
+   content.json published from the back office before this change keeps working
+   instead of silently un-linking every button on the page. */
+const BUY_URL_PATHS = [
+  'commerce.buyUrl',
+  'hero.buyButton.url',
+  'cta.button.url',
+  'topbar.etsyLinkUrl',
+  'footer.etsyLinkUrl',
+];
+
+/** First path that holds something that actually looks like a URL, else null.
+ *  The protocol test is the point: an empty string, a placeholder or a half
+ *  typed value must not reach an href, because the failure mode of this one
+ *  field is "nobody can buy anything". */
+export function resolveBuyUrl(data) {
+  for (const p of BUY_URL_PATHS) {
+    const v = resolvePath(data, p);
+    if (typeof v === 'string' && /^https:\/\/\S+$/i.test(v.trim())) return v.trim();
+  }
+  return null;
+}
+
 /* ------------------------------------------------------------------ bindings
    path            — dotted path into content.json (numbers index arrays)
    sel             — CSS selector, first match wins
@@ -41,8 +80,11 @@ const BINDINGS = [
 
   /* ---- topbar */
   { path: 'topbar.makerLine', sel: '.topbar .placard:not(.link)', sep: true },
+  /* Legacy key first, current key second: a binding only writes when its path
+     resolves, so the older name is a silent fallback for a content.json
+     published before the rename, and the newer name wins whenever both exist. */
   { path: 'topbar.etsyLinkLabel', sel: '.topbar a.link', attr: 'text' },
-  { path: 'topbar.etsyLinkUrl', sel: '.topbar a.link', attr: 'href' },
+  { path: 'topbar.buyLinkLabel', sel: '.topbar a.link', attr: 'text' },
 
   /* ---- hero */
   { path: 'hero.eyebrow', sel: '.placard--eyebrow', sep: true },
@@ -53,7 +95,6 @@ const BINDINGS = [
   { sel: '.buy--hero .buy__l', template: '{hero.buyButton.label}' },
   { path: 'hero.buyButton.price', sel: '.buy--hero .buy__p' },
   { path: 'hero.buyButton.priceWas', sel: '.buy--hero .buy__was' },
-  { path: 'hero.buyButton.url', sel: 'a.buy--hero', attr: 'href' },
   { path: 'hero.buyNote', sel: '.hero__cta-note', sep: true },
   { path: 'hero.dragHint', sel: '#hint' },
   { path: 'hero.handButtonLabel', sel: '#handbtn .lbl' },
@@ -152,7 +193,6 @@ const BINDINGS = [
   { path: 'cta.headline.line2', sel: '.cta__inner h2 > .line:nth-child(2)', words: true },
   { sel: '.cta .buy__l', template: '{cta.button.label} — {cta.button.price}' },
   { path: 'cta.button.priceWas', sel: '.cta .buy__was' },
-  { path: 'cta.button.url', sel: '.cta a.buy', attr: 'href' },
   { path: 'cta.note', sel: '.cta__note', sep: true },
   { path: 'cta.image.src', sel: '.cta__img', attr: 'src' },
   { path: 'cta.image.alt', sel: '.cta__img', attr: 'alt' },
@@ -181,7 +221,7 @@ const BINDINGS = [
   /* ---- footer */
   { path: 'footer.line', sel: '.foot .placard:not(.link)', sep: true },
   { path: 'footer.etsyLinkLabel', sel: '.foot a.link', attr: 'text' },
-  { path: 'footer.etsyLinkUrl', sel: '.foot a.link', attr: 'href' },
+  { path: 'footer.buyLinkLabel', sel: '.foot a.link', attr: 'text' },
 ];
 
 /* ------------------------------------------------------------------ helpers */
@@ -412,6 +452,19 @@ export async function applyContent(opts = {}) {
         applied += applyOne(el, binding, data);
       }
     } catch (err) { /* a stale selector is not an error */ }
+  }
+
+  // 3. One destination for every call to action, applied last so it beats any
+  //    per-element rule that might still be hanging around. A buy link whose
+  //    URL does not resolve keeps the href it shipped with: a stale buy button
+  //    still takes the money, an empty one does not.
+  const buyUrl = resolveBuyUrl(data);
+  if (buyUrl) {
+    let buys = [];
+    try { buys = Array.from(root.querySelectorAll('[data-buy]')); } catch (err) { /* noop */ }
+    for (const el of buys) {
+      try { el.setAttribute('href', buyUrl); applied++; } catch (err) { /* noop */ }
+    }
   }
 
   try {

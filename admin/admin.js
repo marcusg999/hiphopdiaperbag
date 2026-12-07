@@ -356,7 +356,15 @@ function renderInto(container, node, segs) {
     return;
   }
   if (node !== null && typeof node === 'object') {
-    for (const [k, v] of Object.entries(node)) renderInto(container, v, segs.concat(k));
+    for (const [k, v] of Object.entries(node)) {
+      // A leading underscore marks a note written for whoever opens the JSON,
+      // not a value anyone should be editing through this form. Rendering them
+      // as fields invites someone to "fix" an explanation and makes the real
+      // settings harder to find. Only `_readme` was skipped before, and only at
+      // the top level; the rule belongs everywhere the walker goes.
+      if (k.startsWith('_')) continue;
+      renderInto(container, v, segs.concat(k));
+    }
     return;
   }
   if (typeof node !== 'string' && typeof node !== 'number') return;

@@ -1,5 +1,35 @@
 import { chromium } from 'playwright';
-export const CHROME = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+import fs from 'node:fs';
+
+/* The browser path is resolved, not hard-coded. This used to name a revision
+   (chromium-1194) and it broke the moment the container was rebuilt with
+   chromium-1243 — every capture tool in this folder died at once, on a
+   difference that has nothing to do with any of them. Take the first path that
+   exists, newest revision first, and let CHROME= override for a local run. */
+function findChrome() {
+  const envPath = process.env.CHROME || process.env.CHROME_PATH;
+  if (envPath && fs.existsSync(envPath)) return envPath;
+
+  const roots = ['/opt/pw-browsers', `${process.env.HOME || ''}/.cache/ms-playwright`];
+  const found = [];
+  for (const root of roots) {
+    let names = [];
+    try { names = fs.readdirSync(root); } catch { continue; }
+    for (const n of names) {
+      if (!/^chromium(-\d+)?$/.test(n)) continue;
+      for (const leaf of ['chrome-linux/chrome', 'chrome-linux64/chrome']) {
+        const p = `${root}/${n}/${leaf}`;
+        if (fs.existsSync(p)) found.push([Number((n.match(/\d+/) || [0])[0]), p]);
+      }
+    }
+  }
+  if (found.length) return found.sort((a, b) => b[0] - a[0])[0][1];
+
+  // Playwright's own resolver, if it has a browser registered.
+  try { return chromium.executablePath(); } catch { return undefined; }
+}
+
+export const CHROME = findChrome();
 export const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36';
 // The egress proxy resets jumbo post-quantum TLS1.3 ClientHellos from chromium.
 // Capping at tls1.2 + disabling PQ/ECH shrinks the hello to ~440B and it goes through.
