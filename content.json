@@ -3,7 +3,7 @@
  "version": 1,
  "commerce": {
   "_note": "The ONE place the checkout destination is stored. Every call to action on the page (topbar, hero, drop card, closing section, footer) reads this single field. Changing it here changes all of them at once. It must be a full https:// URL.",
-  "buyUrl": "https://buy.stripe.com/3cI5kEcXCdlE9c92IH7bW0a",
+  "buyUrl": "https://buy.stripe.com/eVqbJ23n20ySdsp1ED7bW0b",
   "stripeProductId": "prod_VleOuEAoCYg3KV",
   "_stripeNote": "A Stripe product id is not a link and cannot be used as one. To sell through Stripe, create a Payment Link for this product in the Stripe Dashboard and paste the resulting https://buy.stripe.com/... URL into buyUrl above."
  },
